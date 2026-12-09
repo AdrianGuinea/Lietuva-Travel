@@ -47,7 +47,7 @@ clave de API ni registro:
    - No requiere autenticacion ni limite de uso para este volumen de
      peticiones.
 
-2. Frankfurter / ECB (https://www.frankfurter.app)
+2. Frankfurter / ECB (https://frankfurter.dev)
    - Uso: tipos de cambio de divisas en tiempo real para el calculo
      de precios.
    - Conexion: peticion HTTP GET anonima sobre HTTPS, respuesta JSON.
