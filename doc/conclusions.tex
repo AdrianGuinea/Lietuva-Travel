@@ -1,7 +1,7 @@
 All three defects reported by Prof.~I.~Grinis were root-caused and fixed with minimal, localised changes to \texttt{src/CategoryTheory.php} (and one dependent call site in \texttt{index.php}):
 
 \begin{itemize}
-  \item \texttt{Option::pure} now treats only \texttt{null} as absence of value, so \texttt{Some(false)} round-trips correctly through \texttt{bind(Option::pure)}, restoring the monad's right-identity law. The single call site that relied on the old behaviour (\texttt{fetchLiveJsonOption}, which used the \texttt{false} sentinel returned by \texttt{file\_get\_contents} on failure) was updated to test for that sentinel explicitly instead of overloading \texttt{Option::pure} with two meanings.
+  \item \texttt{Option::pure} now wraps every value in \texttt{Some}, including \texttt{false} and \texttt{null}, so \texttt{Some(false)} round-trips correctly through \texttt{bind(Option::pure)} and both identity laws hold; absence is expressed only by an explicit \texttt{None}. The single call site that relied on the old behaviour (\texttt{fetchLiveJsonOption}, which used the \texttt{false} sentinel returned by \texttt{file\_get\_contents} on failure) was updated to test for that sentinel explicitly instead of overloading \texttt{Option::pure} with two meanings.
   \item \texttt{TripMetrics} now rounds to whole cents exactly once, at construction time, and stores that integer value (\texttt{costCents}). \texttt{append()} adds integers, which is exactly associative, instead of adding floats and re-rounding to two decimals after every step, which was not. The public float interface (\texttt{costEur}) is unchanged, so no other call site required modification.
   \item \texttt{Itinerary::advance()} now throws a \texttt{RuntimeException} carrying the free category's own \texttt{Left} error message when a graph edge does not compose with the current induced path, instead of silently keeping the previous (shorter, incorrect) path and returning a successful itinerary.
 \end{itemize}
@@ -23,7 +23,7 @@ With these changes, all four suites pass: 18/18, 10/10, 4/4 and 5/5 (37 checks i
 \small
 \begin{tabular}{|p{2.6cm}|p{3.6cm}|p{4.3cm}|p{3.3cm}|}\hline
 \textbf{Law violated} & \textbf{Root cause} & \textbf{Fix} & \textbf{Verified by} \\\hline
-Monad right identity ($m\mathbin{>\!\!>\!\!=}\mathrm{pure}\equiv m$) & \texttt{false} treated as absence in \texttt{Option::pure} & Only \texttt{null} denotes absence; sentinel checked explicitly at the one real caller & Unit assertion + live HTTP test (Sec.~\ref{sec:verification}) \\\hline
+Monad right identity ($m\mathbin{>\!\!>\!\!=}\mathrm{pure}\equiv m$) & \texttt{false} treated as absence in \texttt{Option::pure} & \texttt{pure} always returns \texttt{Some}; sentinel checked explicitly at the one real caller & Unit assertion + live HTTP test (Sec.~\ref{sec:verification}) \\\hline
 Monoid associativity ($(a\oplus b)\oplus c = a\oplus(b\oplus c)$) & Re-rounding to 2 decimals after every \texttt{append} & Accumulate in integer cents, round once at construction & Unit assertion with Prof.~Grinis' exact $a,b,c$ \\\hline
 Error-propagation obligation of \texttt{Either::bind} & \texttt{Left} from \texttt{compose} read but not propagated in \texttt{advance()} & Throw on \texttt{Left}, carrying the categorical error message & Unit assertion asserting the throw occurs \\\hline
 \end{tabular}
