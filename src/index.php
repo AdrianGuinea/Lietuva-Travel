@@ -56,7 +56,7 @@ function getLiveLithuanianWeather(string $city): array {
 function getLiveCurrencyRate(string $targetCurrency): array {
     if ($targetCurrency === 'EUR') return ['rate' => 1.0, 'symbol' => '€', 'source' => 'ECB Base (EUR)'];
     $symbols = ['USD' => '$', 'GBP' => '£', 'PLN' => 'zł'];
-    return fetchLiveJsonOption("https://api.frankfurter.app/latest?from=EUR&to={$targetCurrency}")
+    return fetchLiveJsonOption("https://api.frankfurter.dev/v1/latest?from=EUR&to={$targetCurrency}")
         ->fmap(fn(array $d) => [
             'rate' => (float)($d['rates'][$targetCurrency] ?? 1.0),
             'symbol' => $symbols[$targetCurrency] ?? $targetCurrency . ' ',
