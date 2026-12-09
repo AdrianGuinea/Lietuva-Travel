@@ -1,0 +1,57 @@
+LIETUVA TRAVEL v6.2 - HOW TO RUN
+================================
+
+There is no compiled binary: the application is a PHP script that is
+interpreted directly, so no build step is needed.
+
+REQUIREMENTS
+------------
+- PHP 8.1 or later, with allow_url_fopen enabled (needed for the calls
+  to the remote APIs described below).
+- An internet connection (the app queries external APIs in real time).
+
+HOW TO RUN THE PROTOTYPE
+------------------------
+1. From the src/ folder of the package, start PHP's built-in server:
+
+       cd src
+       php -S localhost:8001
+
+2. Open in the browser:
+
+       http://localhost:8001/index.php
+
+3. (Optional) Run the mathematical verification suite (18/18 Category
+   Theory laws) and the additional regression checks (37/37 in total:
+   18 + 10 + 4 + 5):
+
+       php tests/category_laws_test.php
+       php LietuvaTravel_regression_checks.php
+       php LietuvaTravel_nov12_additional_checks.php
+       php LietuvaTravel_dec05_extra_checks.php
+
+   The law suite can also be viewed in the browser
+   (http://localhost:8001/tests/category_laws_test.php), and the PDF
+   report opens from the application footer (src/report.php serves
+   doc/mainDocument_EN.pdf).
+
+REMOTE RESOURCES USED
+---------------------
+The application depends on two public HTTP services, with no API key or
+registration needed:
+
+1. Open-Meteo (https://open-meteo.com)
+   - Use: real-time weather for the Lithuanian cities (Vilnius, Kaunas,
+     Klaipeda).
+   - Connection: anonymous HTTP GET request over HTTPS, JSON response.
+   - No authentication, and no usage limit at this request volume.
+
+2. Frankfurter / ECB (https://frankfurter.dev)
+   - Use: real-time currency exchange rates for price conversion.
+   - Connection: anonymous HTTP GET request over HTTPS, JSON response.
+   - Data published by the European Central Bank, no authentication.
+
+If the services cannot be reached (e.g. without an internet
+connection), the application keeps working thanks to the Option monad
+described in the report (doc/mainDocument_EN.pdf): it uses fallback
+weather ("Offline Cache") and shows prices in EUR instead of failing.
