@@ -22,10 +22,18 @@ COMO EJECUTAR EL PROTOTIPO
        http://localhost:8001/index.php
 
 3. (Opcional) Ejecutar la suite de verificacion matematica (18/18 leyes
-   de Teoria de Categorias) y los chequeos de regresion adicionales:
+   de Teoria de Categorias) y los chequeos de regresion adicionales
+   (37/37 en total: 18 + 10 + 4 + 5):
 
        php tests/category_laws_test.php
        php LietuvaTravel_regression_checks.php
+       php LietuvaTravel_nov12_additional_checks.php
+       php LietuvaTravel_dec05_extra_checks.php
+
+   La suite de leyes tambien se puede ver en el navegador
+   (http://localhost:8001/tests/category_laws_test.php), y el informe
+   PDF se abre desde el pie de la aplicacion (src/report.php sirve
+   doc/mainDocument_EN.pdf).
 
 RECURSOS REMOTOS UTILIZADOS
 -----------------------------

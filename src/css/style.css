@@ -186,7 +186,7 @@ header::after {
 
 /* ---------- Ajustes ---------- */
 .settings-bar {
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(152px, 1fr)); gap: 16px;
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(184px, 1fr)); gap: 16px;
     padding: 16px 0 20px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
 }
 .setting-item label { display: block; font-size: .8125rem; font-weight: 500; color: var(--muted); margin-bottom: 4px; }
@@ -198,6 +198,7 @@ header::after {
 .setting-item select:hover, .setting-item input[type="date"]:hover { border-color: rgba(18, 35, 28, .36); }
 .setting-item select:focus-visible, .setting-item input[type="date"]:focus-visible { border-color: var(--lt-green); }
 .setting-item input[type="range"] { width: 100%; height: 32px; padding: 0; border: 0; accent-color: var(--lt-green); }
+@media (max-width: 600px) { .settings-bar { grid-template-columns: 1fr 1fr; } }
 .budget-value { color: var(--lt-green); font-weight: 600; font-variant-numeric: tabular-nums; }
 
 .toggle {
@@ -250,12 +251,6 @@ header::after {
     border-color: var(--lt-green); background: var(--lt-green-light);
     box-shadow: 0 0 0 1px var(--lt-green) inset;
 }
-.choice-card.selected::after {
-    content: "✓"; position: absolute; top: -8px; right: -8px;
-    width: 24px; height: 24px; display: grid; place-items: center;
-    background: var(--lt-yellow); color: var(--green-deep);
-    font-size: .8125rem; font-weight: 600; border-radius: 50%;
-}
 .card-select-area { cursor: pointer; }
 .choice-card input[type="radio"], .choice-card input[type="checkbox"] { position: absolute; opacity: 0; pointer-events: none; }
 .choice-card:has(input:focus-visible) { outline: 2px solid var(--lt-yellow); outline-offset: 2px; }
@@ -272,19 +267,11 @@ header::after {
     background: var(--amber-tint); color: var(--amber-ink); font: 500 .8125rem var(--font-body);
 }
 
-/* ---------- Miniatura de foto en tarjetas ---------- */
-.choice-card.photo-card { padding: 0 16px 16px; }
-.card-thumb {
-    position: relative; height: 104px; margin: 0 -16px 12px; border-radius: 11px 11px 0 0;
-    background-color: var(--green-deep); background-size: cover; background-position: center;
-    display: flex; align-items: flex-end;
-}
-.thumb-ribbon { position: absolute; top: 8px; right: 8px; z-index: 1; margin: 0; }
-.thumb-index {
-    position: absolute; top: 8px; right: 8px; z-index: 1;
-    font: 400 .75rem var(--font-mono); color: #fff; background: rgba(0, 49, 31, .6);
-    padding: 0 8px; border-radius: 4px;
-}
+/* ---------- Etiqueta de ranking en tarjetas ---------- */
+/* The destination photo lives once, in the city hero; option cards carry only their rank. */
+.card-tag { display: flex; justify-content: flex-end; min-height: 20px; margin-bottom: 4px; }
+.thumb-ribbon { margin: 0; }
+.thumb-index { font: 400 .75rem/20px var(--font-mono); color: var(--muted); }
 .tag-warn, .tag-ok {
     display: inline-block; margin-top: 8px; padding: 0 8px; border-radius: 4px;
     font-size: .8125rem; font-weight: 500;

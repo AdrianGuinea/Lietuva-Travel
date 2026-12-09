@@ -4,158 +4,28 @@
 % so the numbering column needs to be widened or the digits get clipped by the frame.
 \lstset{xleftmargin=32pt, framexleftmargin=24pt, numbersep=5pt}
 
-For reference, this appendix reproduces -- verbatim, with line numbers taken from the file as submitted -- the four classes directly touched by the three fixes: the \texttt{Option} monad (Listing~\ref{lst:app-option}), the \texttt{TripMetrics} monoid (Listing~\ref{lst:app-monoid}), the free category path type \texttt{FreeCategoryPath} (Listing~\ref{lst:app-path}), and \texttt{Itinerary::advance()} (Listing~\ref{lst:app-advance}).
+For reference, this appendix reproduces the classes touched by the fixes. The listings are read directly from \texttt{src/CategoryTheory.php} at build time (\texttt{\textbackslash lstinputlisting}), so the code and line numbers shown are exactly those of the submitted file: the \texttt{Option} monad (Listing~\ref{lst:app-option}), the \texttt{TripMetrics} monoid (Listing~\ref{lst:app-monoid}), the free category path type \texttt{FreeCategoryPath} (Listing~\ref{lst:app-path}), the \texttt{Flight}/\texttt{Hotel} entities (Listing~\ref{lst:app-offers}) and \texttt{Itinerary} (Listing~\ref{lst:app-advance}).
 
-\begin{lstlisting}[caption={\texttt{Option}, \texttt{Some}, \texttt{None} -- fixed \texttt{pure}},label={lst:app-option},firstnumber=27]
-abstract class Option implements Monad {
-    public static function pure(mixed $value): self {
-        return ($value === null) ? new None() : new Some($value);
-    }
-    abstract public function isSome(): bool;
-    abstract public function getOrElse(mixed $default): mixed;
-    abstract public function toEither(array $errorData): Either;
-}
+\lstinputlisting[caption={\texttt{Option}, \texttt{Some}, \texttt{None} -- fixed \texttt{pure}},label={lst:app-option},firstline=28,lastline=58,firstnumber=28]{../src/CategoryTheory.php}
 
-final class Some extends Option {
-    public function __construct(private readonly mixed $value) {}
-    public function fmap(callable $f): Option { return Option::pure($f($this->value)); }
-    public function bind(callable $f): Option {
-        $res = $f($this->value);
-        if (!$res instanceof Option) {
-            throw new InvalidArgumentException("Option::bind must return an Option instance.");
-        }
-        return $res;
-    }
-    public function isSome(): bool { return true; }
-    public function getOrElse(mixed $default): mixed { return $this->value; }
-    public function toEither(array $errorData): Either { return new Right($this->value); }
-}
+\lstinputlisting[caption={\texttt{TripMetrics} -- cent-exact, range-checked \texttt{append} with list-concatenated receipt},label={lst:app-monoid},firstline=123,lastline=170,firstnumber=123]{../src/CategoryTheory.php}
 
-final class None extends Option {
-    public function fmap(callable $f): Option { return $this; }
-    public function bind(callable $f): Option { return $this; }
-    public function isSome(): bool { return false; }
-    public function getOrElse(mixed $default): mixed { return $default; }
-    public function toEither(array $errorData): Either { return new Left($errorData); }
-}
-\end{lstlisting}
+\lstinputlisting[caption={\texttt{FreeCategoryPath} -- validated paths and composition in $F(G)$ (the display-only \texttt{toSignature()} is omitted)},label={lst:app-path},firstline=198,lastline=266,firstnumber=198]{../src/CategoryTheory.php}
 
-\begin{lstlisting}[caption={\texttt{TripMetrics} -- fixed, cent-exact \texttt{append}},label={lst:app-monoid},firstnumber=122]
-final class TripMetrics implements Monoid {
-    public readonly float $costEur;
-    public readonly int $costCents;
+\lstinputlisting[caption={\texttt{Flight} and \texttt{Hotel} -- no fictitious fallback offer},label={lst:app-offers},firstline=293,lastline=334,firstnumber=293]{../src/CategoryTheory.php}
 
-    public function __construct(
-        float $costEur,
-        public readonly int $durationHours,
-        public readonly int $points,
-        public readonly array $items = []
-    ) {
-        $this->costCents = (int) round($costEur * 100);
-        $this->costEur = $this->costCents / 100;
-    }
-
-    public static function empty(): self { return new self(0.0, 0, 0, []); }
-
-    public function append(Monoid $other): self {
-        if (!$other instanceof self) {
-            throw new InvalidArgumentException("Can only append TripMetrics.");
-        }
-        return new self(
-            ($this->costCents + $other->costCents) / 100,
-            $this->durationHours + $other->durationHours,
-            $this->points + $other->points,
-            array_merge($this->items, $other->items)
-        );
-    }
-
-    public static function fold(array $list): self {
-        return array_reduce($list, fn(self $acc, self $item) => $acc->append($item), self::empty());
-    }
-}
-\end{lstlisting}
-
-\begin{lstlisting}[caption={\texttt{FreeCategoryPath} -- composition in $F(G)$, unchanged},label={lst:app-path},firstnumber=183]
-final class FreeCategoryPath {
-    public function __construct(
-        public readonly GraphNode $source,
-        public readonly GraphNode $target,
-        public readonly array $edges = []
-    ) {}
-
-    public static function identity(GraphNode $node): self {
-        return new self($node, $node, []);
-    }
-
-    public static function fromEdge(GraphEdge $edge): self {
-        return new self($edge->source, $edge->target, [$edge]);
-    }
-
-    public function compose(self $next): Either {
-        if ($this->target->id !== $next->source->id) {
-            return new Left([
-                'step'  => 'Free Category Inductor F(G)',
-                'title' => 'Non-Composable Graph Morphisms',
-                'msg'   => "Target vertex '{$this->target->id}' does not match source vertex '{$next->source->id}'.",
-                'fix'   => 'Ensure graph edges form a connected walk u -> v -> w.'
-            ]);
-        }
-        return new Right(new self(
-            $this->source,
-            $next->target,
-            array_merge($this->edges, $next->edges)
-        ));
-    }
-
-    public function evaluateMetrics(): TripMetrics {
-        return TripMetrics::fold(array_map(fn(GraphEdge $e) => $e->weight, $this->edges));
-    }
-}
-\end{lstlisting}
-
-\begin{lstlisting}[caption={\texttt{Itinerary::advance()} -- fixed, propagates composition failure},label={lst:app-advance},firstnumber=348]
-public function advance(
-    ?Flight $flight = null,
-    ?Hotel $hotel = null,
-    ?array $activities = null,
-    ?TripMetrics $stepMetrics = null,
-    string $stepType = '',
-    string $traceMsg = '',
-    ?GraphEdge $graphEdge = null
-): self {
-    $newMetrics = $stepMetrics ? $this->metrics->append($stepMetrics) : $this->metrics;
-    $newTrace = $this->trace;
-    if ($traceMsg !== '') $newTrace[] = $traceMsg;
-
-    $newPath = $this->inducedPath;
-    if ($graphEdge !== null) {
-        if (empty($newPath->edges)) {
-            $newPath = FreeCategoryPath::fromEdge($graphEdge);
-        } else {
-            $composed = $newPath->compose(FreeCategoryPath::fromEdge($graphEdge));
-            if (!$composed->isRight()) {
-                $err = $composed->getValue();
-                throw new RuntimeException("{$err['title']}: {$err['msg']}");
-            }
-            $newPath = $composed->getValue();
-        }
-    }
-
-    return new self(/* ... unchanged field threading ... */);
-}
-\end{lstlisting}
+\lstinputlisting[caption={\texttt{Itinerary} -- constructor invariant and fail-fast \texttt{advance()}},label={lst:app-advance},firstline=349,lastline=437,firstnumber=349]{../src/CategoryTheory.php}
 
 \section{New Regression Assertions (\texttt{tests/category\_laws\_test.php})}\label{app:tests}
 
-Listing~\ref{lst:app-test1} through Listing~\ref{lst:app-test3} are the three assertions added to the suite, one per defect, each reproducing Prof.~Grinis' exact counter-example rather than a weaker, hand-picked one.
+Listing~\ref{lst:app-test1} through Listing~\ref{lst:app-test3} are the three assertions added to the suite, one per defect, each reproducing Prof.~Grinis' exact counter-example rather than a weaker, hand-picked one. They are copied line for line from the file, so the line numbers are the real ones; the only change is that the symbols $\oplus$, $\equiv$, $\Rightarrow$ and € inside the assertions' descriptive strings are written as \texttt{(+)}, \texttt{==}, \texttt{=>} and \texttt{EUR}, because the listings package cannot typeset them.
 
 \begin{lstlisting}[caption={Regression for the \texttt{Option::pure(false)} defect},label={lst:app-test1},firstnumber=99]
 assertLaw(
     '3. Option Monad Laws (Maybe)',
     'Pure Preserves Falsy Values (Right Identity, false case)',
-    'm >>= Option::pure  ===  m  for m = Some(false)',
-    (new Some(false))->bind($optPure)->isSome()
-        && (new Some(false))->bind($optPure)->getOrElse('MISSING') === false,
+    'm >>= Option::pure  ==  m  for m = Some(false)',
+    (new Some(false))->bind($optPure)->isSome() && (new Some(false))->bind($optPure)->getOrElse('MISSING') === false,
     'Some(false)->bind(Option::pure) must stay Some(false), not collapse to None (false !== absence)'
 );
 \end{lstlisting}
@@ -177,9 +47,7 @@ assertLaw(
 
 \begin{lstlisting}[caption={Regression for the swallowed graph-composition-failure defect},label={lst:app-test3},firstnumber=263]
 $it0 = new Itinerary('Vilnius', 'VNO', 2, 1, 500.0, 'Sunny');
-$it1 = $it0->advance(graphEdge: new GraphEdge(
-    'e0', new GraphNode('VNO', 'Origin Hub', 'origin'), $nVNO, 'Arrive', TripMetrics::empty()
-));
+$it1 = $it0->advance(graphEdge: new GraphEdge('e0', new GraphNode('VNO', 'Origin Hub', 'origin'), $nVNO, 'Arrive', TripMetrics::empty()));
 $advanceThrew = false;
 try {
     $it1->advance(graphEdge: new GraphEdge('bad', $nHTL, $nACT, 'Mismatch', TripMetrics::empty()));

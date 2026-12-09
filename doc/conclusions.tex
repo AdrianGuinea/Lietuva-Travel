@@ -8,6 +8,15 @@ All three defects reported by Prof.~I.~Grinis were root-caused and fixed with mi
 
 Each fix is accompanied by a new assertion in \texttt{tests/category\_laws\_test.php}, reproducing the exact counter-example supplied by Prof.~Grinis (including the $a=0.004,\,b=0.004,\,c=0.005$ monoid case). The three new assertions fail against the old code and pass against the fixed code, confirming both the regressions and the fixes. Separately, the project's additional invariant suite, \texttt{LietuvaTravel\_regression\_checks.php}, reports \textbf{10/10} checks passing against the corrected code. Table~\ref{tabl:summary} summarises the three defects end to end.
 
+The follow-up round (Section~\ref{sec:followup}) closed five further edge cases with equally local changes:
+\begin{itemize}
+  \item \texttt{TripMetrics} rejects non-finite or out-of-range amounts and concatenates receipts instead of overwriting them.
+  \item The \texttt{Itinerary} constructor enforces $\mathit{metrics} = M(\mathit{inducedPath})$.
+  \item \texttt{Flight} and \texttt{Hotel} refuse an empty offer list instead of inventing a fare.
+  \item The web layer type-checks and whitelists every request field, so malformed requests can no longer crash the page (Section~\ref{sec:dec05-input}).
+\end{itemize}
+With these changes, all four suites pass: 18/18, 10/10, 4/4 and 5/5 (37 checks in total).
+
 \begin{table}[!ht]\centering
 \caption{Summary of the three defects, from report to fix to verification}
 \label{tabl:summary}
