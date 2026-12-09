@@ -1,4 +1,4 @@
-After the three defects above were fixed, the corrected code was checked against two further suites of edge-case invariants. The first, \texttt{LietuvaTravel\_nov12\_additional\_checks.php}, covers keyed and sparse arrays in the \texttt{TripMetrics} monoid and \texttt{RouteList::headOption}, and two ways an \texttt{Itinerary} step could change metrics without a matching graph edge. It reports \textbf{4/4} checks passing. The second, \texttt{LietuvaTravel\_dec05\_extra\_checks.php}, was supplied by Prof.~Grinis on 5~December~2026. It describes invariants that a travel-pricing engine should satisfy beyond the category laws themselves. Against the submitted revision it reported \textbf{0/5}. Each check accepts either correct behaviour or an explicit rejection of the bad input, so each fix below picks whichever is the smaller honest change.
+After the three defects above were fixed, the corrected code was checked against two further suites of edge-case invariants. The first, \texttt{LietuvaTravel\_nov12\_additional\_checks.php}, covers keyed and sparse arrays in the \texttt{TripMetrics} monoid and \texttt{RouteList::headOption}, and two ways an \texttt{Itinerary} step could change metrics without a matching graph edge. It reports \textbf{4/4} checks passing. The second, \texttt{LietuvaTravel\_dec05\_extra\_checks.php}, was supplied by Prof.~Grinis on 5~December~2026. It describes invariants that a travel-pricing engine should satisfy beyond the category laws themselves. Against the submitted revision it reported \textbf{0/5}. Each check accepts either correct behaviour or an explicit rejection of the bad input, so each fix below uses whichever of the two is the smaller change.
 
 \subsection{Non-Finite Monetary Amounts}\label{sec:dec05-inf}
 
@@ -37,7 +37,7 @@ The nov12 associativity check and the regression identity check confirm this, an
 
 \subsection{Hardening the Input Boundary}\label{sec:dec05-input}
 
-The five checks above concern the domain classes. To make sure that the web layer cannot undo those guarantees, the application was also reviewed the way an external examiner would review it: by sending malformed requests to \texttt{index.php} on purpose. Twenty hostile requests were sent, covering:
+The five checks above concern the domain classes. To check that the web layer does not undo those guarantees, twenty malformed requests were also sent to \texttt{index.php} on purpose, covering:
 \begin{itemize}
   \item script injection in every text field;
   \item an impossible date (\texttt{2026-02-31});
