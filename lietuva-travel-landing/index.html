@@ -98,12 +98,6 @@
 
   /* ---- Hero ---- */
   .hero-word { display: inline-block; transform-origin: left bottom; }
-  .hero-photo {
-    display: inline-block; vertical-align: middle;
-    height: .78em; width: 1.6em; border-radius: .39em; overflow: hidden;
-    margin: 0 .12em; position: relative; top: -.04em;
-    background: url("img/klaipeda.jpg") center 45% / cover no-repeat;
-  }
 
   /* ---- Process ---- */
   .step-card { background: #ffffff; border: 1px solid #d3dcd6; }
@@ -151,7 +145,6 @@
     <h1 class="h-hero max-w-[18ch]">
       <span class="hero-word">Plan</span>
       <span class="hero-word">Lithuania,</span>
-      <span class="hero-photo hero-word" aria-hidden="true"></span>
       <span class="hero-word">one</span>
       <span class="hero-word">valid</span>
       <span class="hero-word">step</span>
@@ -159,7 +152,7 @@
       <span class="hero-word">a</span>
       <span class="hero-word">time</span>
     </h1>
-    <div class="mt-12 flex flex-col gap-8 md:flex-row md:items-end md:justify-between">
+    <div class="mt-10 flex max-w-xl flex-col gap-8">
       <p class="body-copy max-w-md" style="color: rgba(255,255,255,.82);">Flights, stays and experiences combined into one itinerary. Every step is checked for timing, weather and budget before you book.</p>
       <div class="flex flex-wrap gap-4">
         <a href="#destinations" class="ui inline-flex items-center gap-3 rounded-lg bg-gold px-6 py-4 text-forest transition-colors hover:bg-[#f2ad00]">Explore destinations <i data-lucide="arrow-right" class="h-4 w-4" stroke-width="1.5"></i></a>
@@ -278,7 +271,7 @@
         <div class="ui mt-6 text-lt">UNESCO Modernism &amp; Rivers</div>
         <h3 class="h-card mt-2">Kaunas</h3>
         <p class="body-copy sm mt-3">Interwar modernism between two rivers. Two boutique stays and a sunset sail on the reservoir.</p>
-        <a href="../src/index.php" class="ui mt-6 inline-flex items-center gap-2 border-b border-ink/30 pb-1">Plan Kaunas <i data-lucide="arrow-right" class="h-4 w-4" stroke-width="1.5"></i></a>
+        <a href="../src/index.php?city=Kaunas" class="ui mt-6 inline-flex items-center gap-2 border-b border-ink/30 pb-1">Plan Kaunas <i data-lucide="arrow-right" class="h-4 w-4" stroke-width="1.5"></i></a>
       </div>
     </article>
     <article class="dest-wrap">
@@ -287,7 +280,7 @@
         <div class="ui mt-6 text-lt">Baltic Coast &amp; Amber</div>
         <h3 class="h-card mt-2">Klaipėda</h3>
         <p class="body-copy sm mt-3">Harbour city with amber workshops, a maritime museum and three sea-view stays.</p>
-        <a href="../src/index.php" class="ui mt-6 inline-flex items-center gap-2 border-b border-ink/30 pb-1">Plan Klaipėda <i data-lucide="arrow-right" class="h-4 w-4" stroke-width="1.5"></i></a>
+        <a href="../src/index.php?city=Klaip%C4%97da" class="ui mt-6 inline-flex items-center gap-2 border-b border-ink/30 pb-1">Plan Klaipėda <i data-lucide="arrow-right" class="h-4 w-4" stroke-width="1.5"></i></a>
       </div>
     </article>
     <article class="dest-wrap">
@@ -295,7 +288,7 @@
         <div class="ui text-lt">Dunes &amp; lagoon</div>
         <h3 class="h-card mt-2">Curonian Spit</h3>
         <p class="body-copy sm mt-3">UNESCO grey dunes reached from Klaipėda. Lagoon kayak tours run for five hours.</p>
-        <a href="../src/index.php" class="ui mt-6 inline-flex items-center gap-2 border-b border-ink/30 pb-1">Plan the spit <i data-lucide="arrow-right" class="h-4 w-4" stroke-width="1.5"></i></a>
+        <a href="../src/index.php?city=Klaip%C4%97da" class="ui mt-6 inline-flex items-center gap-2 border-b border-ink/30 pb-1">Plan the spit <i data-lucide="arrow-right" class="h-4 w-4" stroke-width="1.5"></i></a>
       </div>
     </article>
   </div>

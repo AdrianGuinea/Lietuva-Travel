@@ -351,28 +351,34 @@ function stepCheckBudget(Closure $fmtPrice): Closure {
 }
 
 // 4. EXECUTE PIPELINE & LIVE MATHEMATICAL PROOFS
-$city = $_POST['city'] ?? 'Vilnius';
-if (!in_array($city, ['Vilnius', 'Kaunas', 'Klaipėda'], true)) {
-    $city = 'Vilnius';
+// Trust boundary: every POST field is type-checked and whitelisted or clamped here,
+// so malformed requests (arrays, junk strings, INF) fall back to defaults instead of crashing.
+$post = fn(string $k, string $default): string => is_string($_POST[$k] ?? null) ? $_POST[$k] : $default;
+$oneOf = fn(string $k, array $allowed, string $default): string => in_array($post($k, $default), $allowed, true) ? $post($k, $default) : $default;
+
+// city may also arrive as ?city= from the landing page's destination links.
+$cityParam = $post('city', is_string($_GET['city'] ?? null) ? $_GET['city'] : 'Vilnius');
+$city = in_array($cityParam, ['Vilnius', 'Kaunas', 'Klaipėda'], true) ? $cityParam : 'Vilnius';
+$originAirport = $oneOf('origin_airport', ['ALL', 'STN', 'LTN', 'MAD', 'BCN', 'BER', 'FRA', 'WAW', 'CPH', 'RIX'], 'ALL');
+$travelDate = $post('travel_date', '');
+$parsedDate = DateTimeImmutable::createFromFormat('!Y-m-d', $travelDate);
+if (!$parsedDate || $parsedDate->format('Y-m-d') !== $travelDate) {
+    $travelDate = date('Y-m-d', strtotime('+7 days'));
 }
-$originAirport = $_POST['origin_airport'] ?? 'ALL';
-$travelDate = $_POST['travel_date'] ?? date('Y-m-d', strtotime('+7 days'));
-$currency = $_POST['currency'] ?? 'EUR';
-if (!in_array($currency, ['EUR', 'USD', 'GBP', 'PLN'], true)) {
-    $currency = 'EUR';
-}
-$nights = max(1, min(14, (int)($_POST['nights'] ?? 2)));
-$travelers = max(1, min(6, (int)($_POST['travelers'] ?? 1)));
-$flightId = $_POST['flight_id'] ?? 'AUTO';
-$hotelId = $_POST['hotel_id'] ?? 'AUTO';
+$currency = $oneOf('currency', ['EUR', 'USD', 'GBP', 'PLN'], 'EUR');
+$nights = max(1, min(14, (int)$post('nights', '2')));
+$travelers = max(1, min(6, (int)$post('travelers', '1')));
+$flightId = $post('flight_id', 'AUTO');
+$hotelId = $post('hotel_id', 'AUTO');
 $activityIds = $_POST['activity_ids'] ?? (isset($_POST['city']) ? [] : ['ACT-CEPELINAI']);
-if (!is_array($activityIds)) $activityIds = [];
-$budget = (float)($_POST['budget'] ?? 650);
+$activityIds = is_array($activityIds) ? array_values(array_filter($activityIds, 'is_string')) : [];
+$budget = (float)$post('budget', '650');
+$budget = is_finite($budget) ? max(150.0, min(1500.0, $budget)) : 650.0; // same range as the slider
 $isStudent = isset($_POST['is_student']);
 $discountRate = $isStudent ? 0.15 : 0.0;
 
 $liveWeather = getLiveLithuanianWeather($city);
-$weatherMode = $_POST['weather_mode'] ?? 'LIVE';
+$weatherMode = $oneOf('weather_mode', ['LIVE', 'Sunny', 'Rainy'], 'LIVE');
 $effectiveWeather = ($weatherMode === 'LIVE') ? $liveWeather['condition'] : $weatherMode;
 
 $fx = getLiveCurrencyRate($currency);
@@ -557,8 +563,6 @@ $liveCondTranslated = t('condition_' . $liveWeather['condition']);
         <div class="card-grid">
             <div class="choice-card photo-card <?= $flightId === 'AUTO' ? 'selected' : '' ?>" onclick="selectRadio('flight_id', 'AUTO')">
                 <input type="radio" name="flight_id" value="AUTO" <?= $flightId === 'AUTO' ? 'checked' : '' ?>>
-                <div class="card-thumb" style="background-image:url('img/cities/<?= $cityPhoto ?>_thumb.jpg');">
-                </div>
                 <div class="card-select-area">
                     <span class="cheapest-ribbon"><?= htmlspecialchars(t('auto_select')) ?></span>
                     <div class="choice-top">
@@ -575,7 +579,7 @@ $liveCondTranslated = t('condition_' . $liveWeather['condition']);
                 <div class="choice-card photo-card <?= $flightId === $f->id ? 'selected' : '' ?>">
                     <input type="radio" name="flight_id" value="<?= $f->id ?>" <?= $flightId === $f->id ? 'checked' : '' ?>>
                     <div class="card-select-area" onclick="selectRadio('flight_id', '<?= $f->id ?>')">
-                        <div class="card-thumb" style="background-image:url('img/cities/<?= $cityPhoto ?>_thumb.jpg');">
+                        <div class="card-tag">
                             <?php if ($idx === 0): ?>
                                 <span class="cheapest-ribbon thumb-ribbon"><?= htmlspecialchars(t('cheapest_flight_ribbon')) ?></span>
                             <?php else: ?>
@@ -628,8 +632,6 @@ $liveCondTranslated = t('condition_' . $liveWeather['condition']);
         <div class="card-grid">
             <div class="choice-card photo-card <?= $hotelId === 'AUTO' ? 'selected' : '' ?>" onclick="selectRadio('hotel_id', 'AUTO')">
                 <input type="radio" name="hotel_id" value="AUTO" <?= $hotelId === 'AUTO' ? 'checked' : '' ?>>
-                <div class="card-thumb" style="background-image:url('img/cities/<?= $cityPhoto ?>_thumb.jpg');">
-                </div>
                 <div class="card-select-area">
                     <span class="cheapest-ribbon"><?= htmlspecialchars(t('auto_select')) ?></span>
                     <div class="choice-top">
@@ -646,7 +648,7 @@ $liveCondTranslated = t('condition_' . $liveWeather['condition']);
                 <div class="choice-card photo-card <?= $hotelId === $h->id ? 'selected' : '' ?>">
                     <input type="radio" name="hotel_id" value="<?= $h->id ?>" <?= $hotelId === $h->id ? 'checked' : '' ?>>
                     <div class="card-select-area" onclick="selectRadio('hotel_id', '<?= $h->id ?>')">
-                        <div class="card-thumb" style="background-image:url('img/cities/<?= $cityPhoto ?>_thumb.jpg');">
+                        <div class="card-tag">
                             <?php if ($idx === 0): ?>
                                 <span class="cheapest-ribbon thumb-ribbon"><?= htmlspecialchars(t('cheapest_hotel_ribbon')) ?></span>
                             <?php else: ?>
@@ -701,7 +703,7 @@ $liveCondTranslated = t('condition_' . $liveWeather['condition']);
                 <div class="choice-card photo-card <?= $checked ? 'selected' : '' ?>">
                     <label class="card-select-area" style="display:block;">
                         <input type="checkbox" name="activity_ids[]" value="<?= $act->id ?>" <?= $checked ? 'checked' : '' ?> onchange="submitForm()">
-                        <div class="card-thumb" style="background-image:url('img/cities/<?= $cityPhoto ?>_thumb.jpg');">
+                        <div class="card-tag">
                             <?php if ($idx === 0): ?>
                                 <span class="cheapest-ribbon thumb-ribbon"><?= htmlspecialchars(t('featured_activity_ribbon')) ?></span>
                             <?php endif; ?>
@@ -877,7 +879,7 @@ $liveCondTranslated = t('condition_' . $liveWeather['condition']);
             <span><?= htmlspecialchars(t('footer_author')) ?> · © <?= date('Y') ?></span>
         </div>
         <div class="footer-links">
-            <a href="LaTeX_Report/mainDocument_EN.pdf" target="_blank" rel="noopener"><?= htmlspecialchars(t('footer_report_link')) ?></a>
+            <a href="report.php" target="_blank" rel="noopener"><?= htmlspecialchars(t('footer_report_link')) ?></a>
             <a href="tests/category_laws_test.php"><?= htmlspecialchars(t('footer_tests_link')) ?></a>
         </div>
     </div>

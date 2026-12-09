@@ -131,8 +131,14 @@ final class TripMetrics implements Monoid {
         public readonly array $items = []
     ) {
         // shortcut: rounds to whole cents once, at the leaf. From here append() only
-        // ever adds ints, so (a+b)+c = a+(b+c) holds exactly — no re-rounding drift.
-        $this->costCents = (int) round($costEur * 100);
+        // ever adds ints, so (a+b)+c = a+(b+c) holds exactly -- no re-rounding drift.
+        $cents = round($costEur * 100);
+        // Money is validated at the leaf: no INF/NAN, no int overflow (which would wrap sums negative).
+        // shortcut: append() passes cents through a float, exact below 2^53 cents (~EUR 9e13); add an int-cents constructor if that ever matters.
+        if (!is_finite($cents) || abs($cents) >= PHP_INT_MAX) {
+            throw new InvalidArgumentException("Monetary amount out of range: {$costEur} EUR.");
+        }
+        $this->costCents = (int) $cents;
         $this->costEur = $this->costCents / 100;
     }
 
@@ -150,12 +156,12 @@ final class TripMetrics implements Monoid {
         );
     }
 
-    // Identity's [] leaves the other side untouched (keeps sparse keys); otherwise
-    // array_merge, which is associative (int keys renumbered in order, string keys last-wins).
+    // Identity's [] leaves the other side untouched (keeps sparse keys); otherwise the
+    // receipt is concatenated as a list, so equal string keys never erase earlier entries.
     private static function mergeItems(array $a, array $b): array {
         if ($a === []) return $b;
         if ($b === []) return $a;
-        return array_merge($a, $b);
+        return array_merge(array_values($a), array_values($b));
     }
 
     public static function fold(array $list): self {
@@ -253,7 +259,7 @@ final class FreeCategoryPath {
     /**
      * Strict Monoidal Functor M : F(G) -> TripMetrics
      * Maps identity path to TripMetrics::empty() and path composition to Monoid append:
-     * M(p2 ∘ p1) = M(p1) ⊕ M(p2)
+     * M(p2 o p1) = M(p1) (+) M(p2)
      */
     public function evaluateMetrics(): TripMetrics {
         return TripMetrics::fold(array_map(fn(GraphEdge $e) => $e->weight, $this->edges));
@@ -302,9 +308,9 @@ final class Flight {
         RouteList $offers
     ) {
         $this->sortedOffers = $offers->sortAsc(fn(BookingOffer $a, BookingOffer $b) => $a->priceEur <=> $b->priceEur);
-        $this->cheapestOffer = RouteList::headOption($this->sortedOffers)->getOrElse(
-            new BookingOffer('Direct', 99.0, 'https://www.google.com/travel/flights', '')
-        );
+        // No offers means not bookable: never invent a fallback fare.
+        $this->cheapestOffer = RouteList::headOption($this->sortedOffers)->getOrElse(null)
+            ?? throw new InvalidArgumentException("Flight {$id} has no booking offers.");
     }
 }
 
@@ -322,9 +328,8 @@ final class Hotel {
         RouteList $offers
     ) {
         $this->sortedOffers = $offers->sortAsc(fn(BookingOffer $a, BookingOffer $b) => $a->priceEur <=> $b->priceEur);
-        $this->cheapestOffer = RouteList::headOption($this->sortedOffers)->getOrElse(
-            new BookingOffer('Booking.com', 80.0, 'https://www.booking.com', '')
-        );
+        $this->cheapestOffer = RouteList::headOption($this->sortedOffers)->getOrElse(null)
+            ?? throw new InvalidArgumentException("Hotel {$id} has no booking offers.");
     }
 }
 
@@ -367,6 +372,10 @@ final class Itinerary {
             'origin'
         );
         $this->inducedPath = $inducedPath ?? FreeCategoryPath::identity($startNode);
+        // Graph-metric invariant holds for every instance, not only those built by advance().
+        if ($metrics != $this->inducedPath->evaluateMetrics()) {
+            throw new InvalidArgumentException("Itinerary metrics must equal M(inducedPath).");
+        }
     }
 
     public function advance(

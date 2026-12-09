@@ -1,4 +1,4 @@
-The three defects discussed in this report are violations of standard algebraic laws from category theory. This section fixes notation and restates the relevant definitions precisely enough to make the violations, and the proofs that the fixes restore the laws, unambiguous. The definitions follow Barr and Wells~\cite{BarrWells1990}; the monadic treatment of \texttt{Option}/\texttt{Either} follows Moggi~\cite{Moggi1991} and Wadler~\cite{Wadler1992}.
+The three defects discussed in this report are violations of standard algebraic laws from category theory. This section fixes notation and restates the relevant definitions precisely enough to make the violations, and the proofs that the fixes restore the laws, unambiguous. The definitions follow Barr and Wells~\cite{BarrWells1990} and Mac~Lane~\cite{MacLane1998}; the monadic treatment of \texttt{Option}/\texttt{Either} follows Moggi~\cite{Moggi1991} and Wadler~\cite{Wadler1995}.
 
 \subsection{Categories, Functors, and Natural Transformations}
 
@@ -35,18 +35,61 @@ A \emph{monad} on $\mathcal{C}$ is a functor $M$ together with two operations, $
 \[
   \text{(Associativity)}\quad (m \mathbin{>\!\!>\!\!=} f) \mathbin{>\!\!>\!\!=} g \;=\; m \mathbin{>\!\!>\!\!=} \big(\lambda x.\, f(x) \mathbin{>\!\!>\!\!=} g\big).
 \]
-These three laws are exactly what make Kleisli arrows $a \to M(b)$ composable into a category (the \emph{Kleisli category} of $M$), with $\mathrm{pure}$ as identity and $\mathbin{>\!\!>\!\!=}$-chaining as composition. \texttt{Option} (the \texttt{Some}/\texttt{None} pair, PHP's analogue of \texttt{Maybe}) and \texttt{Either} (\texttt{Right}/\texttt{Left}, used for the short-circuiting validation pipeline in \texttt{index.php}) are both implemented as such monads. \textbf{The right-identity law is precisely the law violated by the first defect}: if $\mathrm{pure}$ does not act as a faithful identity on every value of the carrier type -- in particular on \texttt{bool} -- then $m \mathbin{>\!\!>\!\!=} \mathrm{pure}$ can produce a different \texttt{Option} than $m$ itself, and the Kleisli category stops being a category at all.
+These three laws are exactly what make Kleisli arrows $a \to M(b)$ composable into a category (the \emph{Kleisli category} of $M$), with $\mathrm{pure}$ as identity and $\mathbin{>\!\!>\!\!=}$-chaining as composition. \texttt{Option} (the \texttt{Some}/\texttt{None} pair, the project's counterpart of Haskell's \texttt{Maybe}) and \texttt{Either} (\texttt{Right}/\texttt{Left}, used for the short-circuiting validation pipeline in \texttt{index.php}) are both implemented as such monads. \textbf{The right-identity law is precisely the law violated by the first defect}: if $\mathrm{pure}$ does not act as a faithful identity on every value of the carrier type -- in particular on \texttt{bool} -- then $m \mathbin{>\!\!>\!\!=} \mathrm{pure}$ can produce a different \texttt{Option} than $m$ itself, and the Kleisli category stops being a category at all.
 
-\subsection{Monoids and Strict Monoidal Functors}
+\subsection{Monoids and the Valuation Functor}
 
-A \emph{monoid} $(M, \oplus, e)$ is a set $M$ with an associative binary operation $\oplus$ and an identity element $e$:
+A \emph{monoid} $(A, \oplus, e)$ is a set $A$ with an associative binary operation $\oplus$ and an identity element $e$:
 \[
   (a \oplus b) \oplus c = a \oplus (b \oplus c), \qquad e \oplus a = a = a \oplus e.
 \]
 \texttt{TripMetrics} is declared a \texttt{Monoid} over $(\text{cost}, \text{duration}, \text{points})$ with \texttt{TripMetrics::empty()} as $e$ and \texttt{append()} as $\oplus$; it is used to fold the per-step costs of a booked itinerary into a single total. \textbf{The associativity law is precisely the law violated by the second defect}: Section~\ref{sec:bug2} exhibits concrete values for which $(a\oplus b)\oplus c \neq a\oplus(b\oplus c)$ under the original implementation.
 
-A monoid homomorphism $M : (\mathcal{C}, \circ) \to (M,\oplus)$ from a category's morphisms into a monoid, satisfying $M(g \circ f) = M(f) \oplus M(g)$ and $M(\mathrm{id}) = e$, is called a \emph{strict monoidal functor}. \texttt{FreeCategoryPath::evaluateMetrics()} is exactly this: it evaluates a composed path in $F(G)$ by folding the \texttt{TripMetrics} monoid over the path's edges, and \texttt{category\_laws\_test.php} checks that evaluating a composed path agrees with evaluating and then combining its parts -- a check that is only meaningful if the underlying monoid actually associates, which is why the fix to \texttt{TripMetrics} in Section~\ref{sec:bug2} is a precondition for this check to mean anything at all.
+Any monoid $(A,\oplus,e)$ can be viewed as a category $\mathbf{B}A$ with a single object, whose morphisms are the elements of $A$, whose identity is $e$, and whose composition is $y \circ x := x \oplus y$ ($\oplus$ read in diagrammatic order, so that a path is valued in travel order). A functor $M : F(G) \to \mathbf{B}A$ is therefore exactly a map from paths to $A$ with
+\[
+  M(\mathrm{id}_u) = e, \qquad M(g \circ f) = M(f) \oplus M(g).
+\]
+By the universal property of the free category~\cite{MacLane1998}, such a functor is determined uniquely by its values on the edges of $G$: every assignment of a weight $M(e) \in A$ to each edge extends to exactly one functor, the one that folds $\oplus$ over the edges of a path. \texttt{FreeCategoryPath::evaluateMetrics()} is precisely this extension, with $A = \texttt{TripMetrics}$ and each \texttt{GraphEdge}'s weight as $M(e)$. We call $M$ the \emph{valuation functor}. (The source code and the test suite call it a ``strict monoidal functor''; the precise statement is the one given here, a functor into the one-object category $\mathbf{B}A$.) The test suite \texttt{category\_laws\_test.php} checks that evaluating a composed path agrees with evaluating and then combining its parts -- a check that is only meaningful if the underlying monoid actually associates, which is why the fix to \texttt{TripMetrics} in Section~\ref{sec:bug2} is a precondition for this check to mean anything at all.
 
 \subsection{Error Propagation as a Categorical Obligation}
 
 Short-circuiting a computation on failure is not merely a convenient control-flow idiom here: it is the \texttt{Either} monad's \texttt{bind} doing exactly what the monad laws require of it. If a step in a Kleisli chain produces \texttt{Left}, every subsequent \texttt{bind} in the chain must propagate that \texttt{Left} unchanged, by the definition of \texttt{Either::bind}. \textbf{The third defect is, in this sense, not a violation of one of the three named laws above, but a violation of the obligation those laws impose}: \texttt{FreeCategoryPath::compose} correctly computes a \texttt{Left} when two paths do not form a connected walk in $F(G)$, but \texttt{Itinerary::advance()} -- a plain method, not itself a Kleisli arrow -- read that \texttt{Either} and then discarded the failure instead of propagating it, breaking the chain of custody that the rest of the pipeline relies on. Section~\ref{sec:bug3} develops this precisely.
+
+\subsection{From the Theory to the Application}\label{sec:overview}
+
+Figure~\ref{fig:pipeline} shows how these structures meet in a single booking. A trip is a path in the free category $F(G)$. Each vertex is a stage of the trip (origin hub, arrival airport, hotel, activity, accepted itinerary), and each edge is one validated booking step. Every step (\texttt{stepSelectFlight}, \texttt{stepSelectHotel}, \texttt{stepSelectActivities} and \texttt{stepCheckBudget} in \texttt{index.php}) is a Kleisli arrow $\mathit{Itinerary} \to \mathit{Either}(\mathit{Error}, \mathit{Itinerary})$, and the four are chained with \texttt{bind}:
+\begin{itemize}
+  \item a late arrival, a closed check-in, an outdoor activity on a rainy day or an exceeded budget returns \texttt{Left} and stops the chain;
+  \item otherwise the step returns \texttt{Right} with the path extended by one edge.
+\end{itemize}
+The cost, duration and loyalty points of the trip are not tracked separately. They are always the image $M(p) = M(e_1) \oplus \dots \oplus M(e_4)$ of the path under the valuation functor $M$ of Section~1.3. Candidate flights and hotels are \texttt{RouteList}s, and the cheapest one is selected by the natural transformation $\eta : \mathit{RouteList} \Rightarrow \mathit{Option}$ applied after sorting. Figure~\ref{fig:app} shows the running application: on the right, the accepted itinerary is rendered as a boarding pass, together with the induced path.
+
+\begin{figure}[!ht]\centering
+\begin{tikzpicture}[
+  node distance=6mm and 13mm,
+  v/.style={draw, rounded corners=2pt, minimum height=7mm, inner sep=4pt, font=\small\ttfamily},
+  e/.style={-{Stealth[length=2mm]}, thick},
+  lab/.style={font=\scriptsize, above, align=center},
+  fail/.style={-{Stealth[length=2mm]}, dashed, gray},
+  err/.style={font=\scriptsize\ttfamily, text=gray}]
+  \node[v] (o) {BER};
+  \node[v, right=of o] (a) {VNO};
+  \node[v, right=of a] (h) {HT-NERIS};
+  \node[v, right=of h] (x) {ACT};
+  \node[v, right=of x] (ok) {PASS\_OK};
+  \draw[e] (o) -- node[lab] {$e_1$\\flight} (a);
+  \draw[e] (a) -- node[lab] {$e_2$\\check-in} (h);
+  \draw[e] (h) -- node[lab] {$e_3$\\weather} (x);
+  \draw[e] (x) -- node[lab] {$e_4$\\budget} (ok);
+  \node[err, below=9mm of $(a)!0.5!(h)$] (l) {Left(error, fix)};
+  \foreach \n in {o,a,h,x} \draw[fail] (\n.south) -- (l);
+\end{tikzpicture}
+\caption{A booking as a path $e_4 \circ e_3 \circ e_2 \circ e_1$ in $F(G)$. Each edge is a Kleisli arrow into \texttt{Either}: any rejected step short-circuits to \texttt{Left}, and the trip's metrics are $M(e_1)\oplus M(e_2)\oplus M(e_3)\oplus M(e_4)$}
+\label{fig:pipeline}
+\end{figure}
+
+\begin{figure}[!ht]\centering
+\includegraphics[width=0.82\textwidth]{app_screenshot.jpg}
+\caption{The running application (\texttt{src/index.php}). Left: the configurator, with the four reviewer scenarios at the top. Right: the accepted itinerary, its induced path in $F(G)$ and its \texttt{TripMetrics} total}
+\label{fig:app}
+\end{figure}

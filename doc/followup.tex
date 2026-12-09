@@ -1,0 +1,81 @@
+After the three defects above were fixed, the corrected code was checked against two further suites of edge-case invariants. The first, \texttt{LietuvaTravel\_nov12\_additional\_checks.php}, covers keyed and sparse arrays in the \texttt{TripMetrics} monoid and \texttt{RouteList::headOption}, and two ways an \texttt{Itinerary} step could change metrics without a matching graph edge. It reports \textbf{4/4} checks passing. The second, \texttt{LietuvaTravel\_dec05\_extra\_checks.php}, was supplied by Prof.~Grinis on 5~December~2026. It describes invariants that a travel-pricing engine should satisfy beyond the category laws themselves. Against the submitted revision it reported \textbf{0/5}. Each check accepts either correct behaviour or an explicit rejection of the bad input, so each fix below picks whichever is the smaller honest change.
+
+\subsection{Non-Finite Monetary Amounts}\label{sec:dec05-inf}
+
+\textbf{Problem.} \texttt{new TripMetrics(INF, 0, 0)} was accepted. The constructor cast \texttt{round(INF * 100)} to \texttt{int}, which PHP turns into \texttt{0} with only a warning, so an infinite price silently became a free one.
+
+\textbf{Fix.} The constructor now rejects any amount whose cent value is not finite, throwing \texttt{InvalidArgumentException}. Money is validated once, at the leaf, which is the same place it is rounded (Section~\ref{sec:bug2}).
+
+\subsection{Overflow When Aggregating Prices}\label{sec:dec05-overflow}
+
+\textbf{Problem.} Two metrics of EUR~$5\times10^{16}$ each (that is, $5\times10^{18}$ cents, which still fits in a 64-bit integer) were appended. Their integer sum exceeds \texttt{PHP\_INT\_MAX}, PHP promotes it to a float~\cite{PHPManualInteger}, and the cast back to \texttt{int} wrapped it to $-8.4\times10^{18}$ cents. Two positive prices added up to a negative one.
+
+\textbf{Fix.} The same constructor check also rejects any amount with $|\text{cents}| \geq \texttt{PHP\_INT\_MAX}$. Because \texttt{append()} builds its result through that constructor, an out-of-range sum is now rejected rather than wrapped. Strictly speaking, \texttt{append} is therefore a \emph{partial} operation on a bounded range. This is the normal trade-off for fixed-width money, and the bound (about EUR~$9.2\times10^{16}$) is far beyond any real trip. One limit remains and is marked in the code: \texttt{append()} passes the cent sum through a float, so sums are exact only below $2^{53}$ cents (about EUR~$9\times10^{13}$).
+
+\subsection{\texttt{Itinerary} Constructor Bypassing the Graph--Metric Invariant}\label{sec:dec05-ctor}
+
+\textbf{Problem.} \texttt{Itinerary::advance()} already guaranteed that an itinerary's metrics equal $M(\mathit{inducedPath})$, the valuation functor applied to its path (Section~\ref{sec:bug3}). The public constructor did not. \texttt{new Itinerary(..., metrics: new TripMetrics(100, 1, 0))} produced an itinerary costing EUR~100 on an empty path whose valuation is EUR~0.
+
+\textbf{Fix.} The constructor now checks \texttt{\$metrics == \$inducedPath->evaluateMetrics()} and throws if they differ. The invariant now holds for every \texttt{Itinerary} instance, not only for those built through \texttt{advance()}. Because \texttt{advance()} already produced consistent states, no call site in \texttt{index.php} needed to change.
+
+\subsection{Receipt Items Erased on Aggregation}\label{sec:dec05-items}
+
+\textbf{Problem.} \texttt{TripMetrics::items} is the itinerary's receipt, but \texttt{append()} merged it with \texttt{array\_merge}, under which an equal string key on the right overwrites the left. Appending \texttt{['booking' => 'Flight']} and \texttt{['booking' => 'Hotel']} produced only \texttt{['booking' => 'Hotel']}, so the flight vanished from the receipt.
+
+\textbf{Fix.} Rejecting keyed arrays was not an option: the existing regression suite deliberately feeds sparse and keyed \texttt{items} arrays into the monoid. Instead, two non-empty receipts are now \emph{concatenated as lists}, using \texttt{array\_merge(array\_values(\$a), array\_values(\$b))}. The identity case is unchanged: appending \texttt{empty()} returns the other operand untouched. Both monoid laws still hold:
+\begin{itemize}
+  \item \textbf{Identity} holds by that special case.
+  \item \textbf{Associativity} holds because, if $a,b,c$ are all non-empty, both groupings give the list $\mathrm{values}(a)\cdot\mathrm{values}(b)\cdot\mathrm{values}(c)$. If any operand is empty, both sides reduce to the same single append.
+\end{itemize}
+The nov12 associativity check and the regression identity check confirm this, and both still pass.
+
+\subsection{Fictitious Fallback Offers}\label{sec:dec05-offers}
+
+\textbf{Problem.} When a \texttt{Flight} had no booking offers, its \texttt{cheapestOffer} fell back, through \texttt{headOption(\ldots)->getOrElse(\ldots)}, to an invented ``Direct'' fare of EUR~99. \texttt{Hotel} did the same with an invented EUR~80 Booking.com rate. A route with no availability was shown as bookable at a made-up price.
+
+\textbf{Fix.} The fallback is gone from both classes. An empty offer list now throws \texttt{InvalidArgumentException} at construction (\texttt{getOrElse(null) ?? throw}). In categorical terms, \texttt{None} is no longer collapsed into a fabricated \texttt{Some}. All catalogue entries in \texttt{index.php} carry at least one offer, so the application itself is unaffected.
+
+\subsection{Hardening the Input Boundary}\label{sec:dec05-input}
+
+The five checks above concern the domain classes. To make sure that the web layer cannot undo those guarantees, the application was also reviewed the way an external examiner would review it: by sending malformed requests to \texttt{index.php} on purpose. Twenty hostile requests were sent, covering:
+\begin{itemize}
+  \item script injection in every text field;
+  \item an impossible date (\texttt{2026-02-31});
+  \item \texttt{budget=1e999}, which PHP parses as $\infty$;
+  \item fields sent as arrays instead of strings, e.g.\ \texttt{travel\_date[]=x}.
+\end{itemize}
+All output was already escaped, so no request could inject markup. However, two requests crashed the page with HTTP~500: an array-valued \texttt{travel\_date} reached a \texttt{string} parameter under \texttt{strict\_types}, and an array-valued \texttt{weather\_mode} did the same in the \texttt{Itinerary} constructor. The infinite budget also produced a PHP warning.
+
+All request parsing now happens in one block at the top of the pipeline, which treats the request as a trust boundary:
+\begin{itemize}
+  \item every field must be a string, or it falls back to its default;
+  \item the city, origin airport, currency and weather mode must belong to a whitelist;
+  \item the date must be a real calendar date in \texttt{Y-m-d} format;
+  \item nights, travellers and budget are clamped to the ranges the interface offers, and a non-finite budget is replaced by the default.
+\end{itemize}
+This is the same principle as the \texttt{TripMetrics} fix of Section~\ref{sec:dec05-inf}: invalid data is rejected where it enters, so that everything downstream can rely on it. After the change, all twenty requests return HTTP~200 with no PHP warnings, and the four demonstration scenarios still produce their intended results (one valid itinerary and three distinct rejections).
+
+\subsection{Result}\label{sec:dec05-result}
+
+Table~\ref{tabl:dec05} lists the five checks before and after the fixes. The five domain fixes are in \texttt{src/CategoryTheory.php}, and the affected classes are reproduced in Appendix~\ref{app:src}. The input hardening is in \texttt{src/index.php}. After the change, every suite passes:
+\begin{itemize}
+  \item \texttt{tests/category\_laws\_test.php}: \textbf{18/18};
+  \item \texttt{LietuvaTravel\_regression\_checks.php}: \textbf{10/10};
+  \item \texttt{LietuvaTravel\_nov12\_additional\_checks.php}: \textbf{4/4};
+  \item \texttt{LietuvaTravel\_dec05\_extra\_checks.php}: \textbf{5/5}.
+\end{itemize}
+The application was also served with the PHP built-in server and requested with five different bookings: all three cities; origins \texttt{ALL}, \texttt{STN}, \texttt{CPH} and \texttt{MAD}; 1 to 14 nights; 1 to 6 travellers; and EUR and USD. Every page returned HTTP~200 with no PHP warnings or errors.
+
+\begin{table}[!ht]\centering
+\caption{\texttt{LietuvaTravel\_dec05\_extra\_checks.php}: output before and after the fixes}
+\label{tabl:dec05}
+\small
+\begin{tabular}{|p{3.6cm}|p{5.2cm}|p{5.2cm}|}\hline
+\textbf{Check} & \textbf{Before} & \textbf{After} \\\hline
+Non-finite amount & FAIL: \texttt{INF} accepted as 0 cents & PASS: rejected at construction \\\hline
+Overflow in \texttt{append} & FAIL: $5\!\times\!10^{18} + 5\!\times\!10^{18} \mapsto -8.4\!\times\!10^{18}$ cents & PASS: out-of-range sum rejected \\\hline
+Constructor invariant & FAIL: itinerary 10000 cents, path 0 & PASS: inconsistent state rejected \\\hline
+Receipt aggregation & FAIL: \texttt{\{"booking":"Hotel"\}} & PASS: \texttt{["Flight","Hotel"]} \\\hline
+Empty offers & FAIL: invented ``Direct'' fare & PASS: empty offer list rejected \\\hline
+\end{tabular}
+\end{table}

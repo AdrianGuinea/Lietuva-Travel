@@ -11,13 +11,15 @@ viaje compuestos y con manejo de errores tipado. Combina vuelos,
 alojamiento y actividades, usando datos en vivo de meteorologia
 (Open-Meteo) y tipos de cambio (Frankfurter/ECB), y verifica 18/18
 leyes matematicas de Teoria de Categorias mediante una suite de tests
-dedicada.
+dedicada, ademas de 19 chequeos adicionales de casos limite (37/37 en
+total).
 
 CONTENIDO DE LA ENTREGA
 ------------------------
 - doc/  Informe en PDF (mainDocument_EN.pdf) y fuente LaTeX original
-        (mainDocument_EN.tex y ficheros auxiliares), con la unica
-        ilustracion usada en el documento (jb_VU_zenklas.pdf).
+        (mainDocument_EN.tex y ficheros auxiliares), con las
+        ilustraciones usadas en el documento (jb_VU_zenklas.pdf y
+        app_screenshot.jpg).
 - bin/  Instrucciones de ejecucion del prototipo y descripcion de los
         recursos remotos (APIs) que utiliza.
 - src/  Codigo fuente completo de la aplicacion (PHP, CSS, JS,

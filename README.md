@@ -60,7 +60,10 @@ Lietuva-Travel/
 └── src/
     ├── index.php              # Main application logic and HTML UI
     ├── CategoryTheory.php     # Core categorical logic and Graph Inductors
-    ├── LietuvaTravel_regression_checks.php
+    ├── report.php             # Serves doc/mainDocument_EN.pdf from the app footer
+    ├── LietuvaTravel_regression_checks.php       # 10/10 edge-case invariants
+    ├── LietuvaTravel_nov12_additional_checks.php # 4/4 keyed-array & metric checks
+    ├── LietuvaTravel_dec05_extra_checks.php      # 5/5 money, receipt & offer checks
     ├── tests/
     │   └── category_laws_test.php  # 18/18 Mathematical laws test suite
     ├── lang/
@@ -86,7 +89,7 @@ Lietuva-Travel/
 
 1. Start the PHP server: `cd src && php -S localhost:8001`
 2. Access via browser: `http://localhost:8001`
-3. Run mathematical proofs: `php tests/category_laws_test.php` (from `src/`)
+3. Run mathematical proofs: `php tests/category_laws_test.php` (from `src/`), plus the three extra check suites (`php LietuvaTravel_*_checks.php`): 37/37 checks pass in total
 4. The application validates each step and shows:
    - Selected itinerary with pricing breakdown and visual graph path.
    - Any validation errors with suggested fixes and categorical traces.
