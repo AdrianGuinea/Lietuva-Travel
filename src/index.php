@@ -382,6 +382,8 @@ $weatherMode = $oneOf('weather_mode', ['LIVE', 'Sunny', 'Rainy'], 'LIVE');
 $effectiveWeather = ($weatherMode === 'LIVE') ? $liveWeather['condition'] : $weatherMode;
 
 $fx = getLiveCurrencyRate($currency);
+// Offline the rate falls back to 1.0 and prices stay in EUR, so label them as EUR.
+if ($fx['source'] === 'Fallback') $currency = 'EUR';
 $fmtPrice = fn(float $eur) => $fx['symbol'] . number_format(round($eur * $fx['rate'], 2), 2);
 
 $catalog = getCatalog($travelDate, $nights, $travelers);

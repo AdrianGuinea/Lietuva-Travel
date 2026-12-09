@@ -56,7 +56,7 @@ Lietuva-Travel/
 │   ├── mainDocument_EN.pdf    # Compiled report
 │   └── mainDocument_EN.tex    # LaTeX source (+ supporting .tex/.bib/.sty)
 ├── bin/
-│   └── EJECUCION.txt          # How to run + remote APIs used
+│   └── HOW_TO_RUN.txt         # How to run + remote APIs used
 └── src/
     ├── index.php              # Main application logic and HTML UI
     ├── CategoryTheory.php     # Core categorical logic and Graph Inductors

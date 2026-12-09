@@ -49,7 +49,7 @@ code {
 }
 :focus-visible { outline: 2px solid var(--lt-yellow); outline-offset: 2px; }
 
-/* ---------- Accesibilidad: salto de contenido y carga ---------- */
+/* ---------- Accessibility: skip link and loading ---------- */
 .skip-link {
     position: absolute; left: -9999px; top: 0; z-index: 1000;
     background: var(--lt-yellow); color: var(--green-deep);
@@ -73,7 +73,7 @@ body.is-loading::before {
     body.is-loading::before { animation: none; }
 }
 
-/* ---------- Cabecera ---------- */
+/* ---------- Header ---------- */
 header {
     position: sticky; top: 0; z-index: 50;
     background: var(--green-deep); color: #fff;
@@ -101,7 +101,7 @@ header::after {
 }
 .brand p { margin: 8px 0 0; color: #b7d0c3; font-size: 1rem; max-width: 62ch; }
 
-/* ---------- Selector de idioma ---------- */
+/* ---------- Language switcher ---------- */
 .language-switcher {
     display: flex; gap: 4px;
     background: rgba(255, 255, 255, .06); padding: 4px;
@@ -116,7 +116,7 @@ header::after {
 .lang-btn:hover { background: rgba(255, 255, 255, .1); color: #fff; }
 .lang-btn.active { background: #f4f1e8; color: var(--green-deep); }
 
-/* ---------- Barra en vivo ---------- */
+/* ---------- Live bar ---------- */
 .live-bar {
     background: var(--green-night); color: #dbe8e0;
     padding: 8px 32px; font-size: .875rem; font-variant-numeric: tabular-nums;
@@ -131,7 +131,7 @@ header::after {
     background: #5fb48a;
 }
 
-/* ---------- Estructura ---------- */
+/* ---------- Layout ---------- */
 .layout {
     max-width: 1280px; margin: 24px auto 48px; padding: 0 20px;
     display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(336px, 1fr);
@@ -142,7 +142,7 @@ header::after {
     border-radius: var(--r-panel); padding: 28px;
 }
 
-/* ---------- Foto de portada del destino ---------- */
+/* ---------- Destination hero photo ---------- */
 .city-hero {
     position: relative; height: 232px; margin-bottom: 16px; border-radius: var(--r-card); overflow: hidden;
     background-size: cover; background-position: center;
@@ -162,7 +162,7 @@ header::after {
 }
 .hero-cta:hover { background: #fff; color: var(--green-deep); }
 
-/* ---------- Destinos ---------- */
+/* ---------- Destinations ---------- */
 .city-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px; }
 .city-tab {
     position: relative; display: block; cursor: pointer; min-height: 120px; overflow: hidden;
@@ -184,7 +184,7 @@ header::after {
 .city-tab span { font-size: .8125rem; color: #d7e6dd; }
 .city-tab.active { border-color: var(--lt-yellow); box-shadow: 0 0 0 2px var(--lt-yellow) inset; }
 
-/* ---------- Ajustes ---------- */
+/* ---------- Settings ---------- */
 .settings-bar {
     display: grid; grid-template-columns: repeat(auto-fit, minmax(184px, 1fr)); gap: 16px;
     padding: 16px 0 20px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
@@ -223,7 +223,7 @@ header::after {
 .toggle input:focus-visible + .toggle-ui { outline: 2px solid var(--lt-yellow); outline-offset: 2px; }
 .toggle:has(input:checked) { background: var(--lt-green-light); border-color: var(--lt-green); }
 
-/* ---------- Pasos ---------- */
+/* ---------- Steps ---------- */
 .step-title {
     display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px;
     margin: 40px 0 16px; font: 400 1.625rem/1.15 var(--font-display);
@@ -239,7 +239,7 @@ header::after {
     padding: 0; background: none;
 }
 
-/* ---------- Tarjetas de elección ---------- */
+/* ---------- Option cards ---------- */
 .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(272px, 1fr)); gap: 16px; }
 .choice-card {
     position: relative; display: flex; flex-direction: column; justify-content: space-between;
@@ -267,7 +267,7 @@ header::after {
     background: var(--amber-tint); color: var(--amber-ink); font: 500 .8125rem var(--font-body);
 }
 
-/* ---------- Etiqueta de ranking en tarjetas ---------- */
+/* ---------- Rank badge on cards ---------- */
 /* The destination photo lives once, in the city hero; option cards carry only their rank. */
 .card-tag { display: flex; justify-content: flex-end; min-height: 20px; margin-bottom: 4px; }
 .thumb-ribbon { margin: 0; }
@@ -279,7 +279,7 @@ header::after {
 .tag-warn { color: var(--amber-ink); background: var(--amber-tint); }
 .tag-ok { color: #0b4f33; background: var(--lt-green-light); }
 
-/* ---------- Ofertas por proveedor ---------- */
+/* ---------- Offers per provider ---------- */
 details.deals-drawer { margin-top: 12px; padding-top: 8px; border-top: 1px dashed var(--line-strong); font-size: .875rem; }
 details.deals-drawer summary {
     cursor: pointer; font-weight: 500; color: var(--sea); list-style: none;
@@ -301,7 +301,7 @@ details.deals-drawer summary::-webkit-details-marker { display: none; }
 .book-btn:hover { background: var(--lt-green); }
 .book-btn:active { transform: scale(.98); }
 
-/* ---------- Tarjeta de embarque (resumen): the bright element ---------- */
+/* ---------- Boarding pass (summary): the bright element ---------- */
 .sticky-panel {
     position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto;
     padding: 28px 24px 24px; border-color: var(--line-strong);
@@ -376,7 +376,7 @@ details.prof-box summary { cursor: pointer; font-weight: 500; color: #f4d98a; }
     .pass-meta { grid-template-columns: repeat(2, 1fr); gap: 12px; }
 }
 
-/* ---------- Escenarios rápidos y suite de pruebas ---------- */
+/* ---------- Quick scenarios and test suite ---------- */
 .demo-bar {
     background: #f5f7f5;
     border: 1px solid var(--line);
@@ -430,7 +430,7 @@ details.prof-box summary { cursor: pointer; font-weight: 500; color: #f4d98a; }
     font-size: .8125rem;
 }
 
-/* ---------- Camino inducido en la categoría libre F(G) ---------- */
+/* ---------- Induced path in the free category F(G) ---------- */
 .graph-inductor-box {
     margin-top: 16px;
     padding: 12px 16px;
@@ -453,7 +453,7 @@ details.prof-box summary { cursor: pointer; font-weight: 500; color: #f4d98a; }
     word-break: break-word;
 }
 
-/* ---------- Pie de página institucional (VU) ---------- */
+/* ---------- Institutional footer (VU) ---------- */
 .site-footer {
     position: relative; margin-top: 48px; padding: 32px 32px 24px;
     background: var(--green-deep); color: #cfe3d8;
