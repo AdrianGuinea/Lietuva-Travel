@@ -14,7 +14,7 @@ After the three defects above were fixed, the corrected code was checked against
 
 \subsection{\texttt{Itinerary} Constructor Bypassing the Graph--Metric Invariant}\label{sec:dec05-ctor}
 
-\textbf{Problem.} \texttt{Itinerary::advance()} already guaranteed that an itinerary's metrics equal $M(\mathit{inducedPath})$, the valuation functor applied to its path (Section~\ref{sec:bug3}). The public constructor did not. \texttt{new Itinerary(..., metrics: new TripMetrics(100, 1, 0))} produced an itinerary costing EUR~100 on an empty path whose valuation is EUR~0.
+\textbf{Problem.} \texttt{Itinerary::advance()} already guaranteed that an itinerary's metrics equal $M(p)$ for its induced path~$p$, the valuation functor applied to its path (Section~\ref{sec:bug3}). The public constructor did not. \texttt{new Itinerary(...,}\allowbreak\ \texttt{metrics: new TripMetrics(100, 1, 0))} produced an itinerary costing EUR~100 on an empty path whose valuation is EUR~0.
 
 \textbf{Fix.} The constructor now checks \texttt{\$metrics == \$inducedPath->evaluateMetrics()} and throws if they differ. The invariant now holds for every \texttt{Itinerary} instance, not only for those built through \texttt{advance()}. Because \texttt{advance()} already produced consistent states, no call site in \texttt{index.php} needed to change.
 
